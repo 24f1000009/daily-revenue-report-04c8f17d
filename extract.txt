@@ -1,0 +1,47 @@
+Extraction Instructions & Agent Workflow for "Daily Revenue" Chart
+================================================================
+
+Overview
+--------
+The chart displays 12 dates split evenly across two weeks ("Week 1" = D01-D06; "Week 2" = D07-D12).
+Axis labels are rounded ("0k", "25k", "50k", "75k", "100k"). Exact whole-dollar values appear
+only after selecting each date button or bar, and are rendered as bitmap digits inside the
+status box ("<Date> · USD <integer>").
+
+Step-by-Step Agent Instructions
+-------------------------------
+1. Open your personalized chart URL in a browser (never commit or publish the personalized URL,
+   query parameters, sign-in tokens, or student email).
+2. Read the exact "Assignment ID" string displayed near the top of the page.
+3. Under the "Week" `<select>` dropdown ("Week 1"):
+   a. Click each of the 6 date buttons: D01, D02, D03, D04, D05, D06.
+   b. Wait for `<Date> · USD` to update after each click and capture a screenshot so the rendered
+      bitmap digits can be read directly without y-axis rounding error.
+4. Switch the "Week" `<select>` dropdown to "Week 2" so buttons D07-D12 appear.
+   a. Click each of the 6 date buttons: D07, D08, D09, D10, D11, D12.
+   b. Wait after each click and screenshot/read each exact whole-dollar integer.
+5. Write `report.json` mapping `assignment` and `values` (`D01`..`D12` as JSON integers).
+6. Commit `report.json`, `README.md`, and `extract.txt` together in a single commit, push to a
+   public GitHub repository, and submit the full 40-character commit permalink to `report.json`.
+
+Reference Playwright (Python) Automation Template
+-------------------------------------------------
+import os
+from playwright.sync_api import sync_playwright
+
+# Provide the personalized chart URL at runtime; never hardcode credentials or tokens.
+url = os.environ["CHART_URL"]
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page(viewport={"width": 1024, "height": 960})
+    page.goto(url, wait_until="networkidle")
+
+    for week_label, dates in [("Week 1", ["D01","D02","D03","D04","D05","D06"]),
+                              ("Week 2", ["D07","D08","D09","D10","D11","D12"])]:
+        page.locator("select").select_option(label=week_label)
+        for d in dates:
+            page.get_by_role("button", name=d, exact=True).click()
+            page.wait_for_timeout(300)
+            page.screenshot(path=f"{d}.png")
+    browser.close()
